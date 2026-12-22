@@ -650,7 +650,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   </style>
   <div class="sheet" role="dialog" aria-label="Menu">
     <h2>Menu</h2>
-    <label for="opt-song"><span>Song length<small id="song-out">40 seconds</small></span><input type="range" id="opt-song" min="15" max="90" step="5" value="40"></label>
+    <label for="opt-song"><span>Song length<small id="song-out">20 seconds</small></span><input type="range" id="opt-song" min="15" max="90" step="5" value="20"></label>
     <button class="btn" id="m-next">Light the next room</button>
     <button class="btn" id="m-back">Step back one room</button>
     <button class="btn warn" id="m-reset">Reset the game</button>
@@ -768,7 +768,7 @@ var TOKENS=[
       adults:{q:'In which country is KFC a traditional Christmas meal?',a:'Japan',draft:true}}
 ];
 
-var S={spirit:100,singing:false,progress:0,token:null,tab:'house',mute:false,song:40,secs:180,elvesStart:16,elves:16,correct:{},verdict:{},wrong:{},celebrated:{},started:false,names:null,setup:false};
+var S={spirit:100,singing:false,progress:0,token:null,tab:'house',mute:false,song:20,secs:180,elvesStart:16,elves:16,correct:{},verdict:{},wrong:{},celebrated:{},started:false,names:null,setup:false};
 try{var saved=JSON.parse(localStorage.getItem(SAVE)||'{}');for(var k in saved){if(k in S)S[k]=saved[k]}}catch(e){}
 S.setup=false;
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
@@ -821,8 +821,9 @@ function renderSpirit(){
   $('#pct').textContent=Math.round(p)+'%';
   bulbs.forEach(function(b,i){var lit=Math.max(0,Math.min(1,(p-i*5)/5));b.style.setProperty('--lit',lit.toFixed(2))});
   $('#spirit').classList.toggle('low',p<=25);
-  $('#sing').hidden=!S.singing;
-  if(typeof T!=='undefined'&&T.result)updateEnd();
+  var ended=(typeof T!=='undefined')&&!!T.result;
+  $('#sing').hidden=!S.singing||ended;
+  if(ended)updateEnd();
 }
 function hitFlash(){var s=$('#stage');s.classList.remove('hit');void s.offsetWidth;s.classList.add('hit')}
 function loseSpirit(amount){
@@ -1002,15 +1003,19 @@ var fxRaf=0,fxOn=false;
 function updateEnd(){
   var e=$('#end'),res=(typeof T!=='undefined')?T.result:null;
   $('#finale').style.display=res?'none':'';
+  $('#sing').hidden=!!res||!S.singing;
   if(!res){e.classList.remove('on');stopFx();return}
   var was=e.classList.contains('on');
   $('#end-h').textContent=res==='elves'?'The elves win!':'The Grinch woke up!';
   $('#end-why').textContent=res==='elves'?'They found and took back all the presents without waking him up.':'He caught the elves with the presents, but he ran away and left them all behind.';
   var p=S.spirit,m=$('#end-msg'),t,cls='spirit-msg sing';
-  if(p>=90){t='Santa\'s spirit is shining bright. Merry Christmas! Time to hand out the presents.';cls='spirit-msg ok'}
-  else if(p>=60)t='But Santa\'s spirit is a little dim. Everybody sing a Christmas song to light it up. Hold the top of the light bar while you sing!';
-  else if(p>=30)t='But Santa\'s spirit is fading fast. Everybody sing a Christmas song, loud and proud, to bring it back. Hold the top of the light bar!';
-  else t='But Santa\'s spirit is almost out! Everybody sing a Christmas song with all your heart to save Christmas. Hold the top of the light bar!';
+  if(res==='elves'){
+    if(p>=90){t='Santa\'s spirit is shining bright. Merry Christmas! Time to hand out the presents.';cls='spirit-msg ok'}
+    else t='You won, but Santa\'s spirit is low! Everybody sing a Christmas song and hold the top of the light bar until the spirit is back to 100%.';
+  }else{
+    if(p>=100){t='Santa\'s spirit is back to 100%! Christmas is saved. Time to hand out the presents.';cls='spirit-msg ok'}
+    else t='You lost this time, but you can still save Christmas! Everybody sing a Christmas song and hold the top of the light bar until the spirit is back to 100%.';
+  }
   if(m.textContent!==t){m.textContent=t;m.className=cls}
   e.classList.add('on');
   if(!was){startFx();burst()}
