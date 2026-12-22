@@ -540,6 +540,11 @@ button{font:inherit;color:inherit;cursor:pointer}
       .el{margin-inline:-3.2%}
       .slide2 .sub{display:block}
     }
+    @media (orientation:landscape) and (min-height:521px){
+      #elrow{height:auto;align-self:center}
+      .el{height:auto;max-width:min(360px,22vh*1.4)}
+      .fig{height:auto;aspect-ratio:200/228}
+    }
     @media (max-height:520px) and (orientation:landscape){
       .slide2{--rowh:calc(100vh - 66px);--tag:32px;padding:46px 14px 22px}
       .s2text{flex-basis:clamp(210px,29%,300px)}
