@@ -650,7 +650,6 @@ button{font:inherit;color:inherit;cursor:pointer}
   </style>
   <div class="sheet" role="dialog" aria-label="Menu">
     <h2>Menu</h2>
-    <label for="opt-setup"><span>Setup mode<small>Add pictures and mark answers on the question cards</small></span><input type="checkbox" id="opt-setup"></label>
     <label for="opt-song"><span>Song length<small id="song-out">40 seconds</small></span><input type="range" id="opt-song" min="15" max="90" step="5" value="40"></label>
     <button class="btn" id="m-next">Light the next room</button>
     <button class="btn" id="m-back">Step back one room</button>
@@ -718,12 +717,14 @@ input,textarea{-webkit-user-select:text;user-select:text}
   #panel{min-height:0;height:100%}
   #clock{font-size:min(24vh,150px)}
   #result{display:none}
-  #caption{margin:0;flex:1;min-width:0;max-width:520px;align-self:stretch;justify-content:flex-start;max-height:none;overflow:auto;padding:14px}
+  #caption{margin:0;flex:1;min-width:0;max-width:520px;align-self:stretch;justify-content:flex-start;max-height:none;overflow:auto;padding:22px 20px}
   #ctl{top:25px}
   #app[data-tab=tokens] #ctl{top:12px}
-  #caption .capbody{display:flex;flex-direction:column;align-items:flex-start;flex:1;align-self:stretch;min-height:0}
-  #caption p.chal{margin:auto 0;padding:10px 0}
-  #caption #cap-done{align-self:stretch;margin:0;text-align:center}
+  #caption .capbody{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;flex:1;align-self:stretch;min-height:0;gap:clamp(8px,1.8vh,16px);padding:8px 0 0}
+  #caption .capbody>b{margin-top:auto}
+  #caption p.chal{margin:6px 0 auto;padding:0}
+  #caption #cap-done{margin-top:14px}
+  #caption #cap-done{align-self:stretch;text-align:center}
 }
 @media (max-height:520px) and (orientation:landscape){
   #app{--hdr:44px}
@@ -746,7 +747,7 @@ var SAVE='santa-heist-v1';
 var ROOMS=[
   {name:'Living room',spot:[250,490],text:'Santa is stuck in the chimney and the room is a mess. Someone has been here.',
    chal:'Challenge 1: cross the fallen decorations one at a time. Adults wear blindfolds, kids cover their eyes. Each crushed one costs 5% of Santa\'s spirit.'},
-  {name:'Hallway',spot:[612,490],text:'A note with a couple of drawings. What does it mean?',
+  {name:'Hallway',spot:[612,490],text:'A note with a few simple drawings. What does it mean?',
    chal:'Challenge 2: decipher the note. Draw it on each other\'s backs along the line. The last person draws what they felt.'},
   {name:'Landing',spot:[290,352],text:'Giant footprints lead up the stairs.',
    chal:'Challenge 3: follow the footprints. Step only on the feet and hands, in order.'},
@@ -900,7 +901,7 @@ function stageKids(t,solved,sh){
     act='<button class="reveal" data-reveal="'+id+'">'+(R[id]?'Hide answer':'Narrator: show answer')+'</button>';
     if(cor===null)act+=verdictBtns(id,S.verdict[id]);
   }
-  var hint=(cor===null)?'<p class="a note">'+(S.setup?'Setup mode: add pictures and mark the right one.':'Narrator: the right picture is not set yet. Open the menu, Settings, turn on setup mode and mark it. Until then, use the buttons.')+'</p>':'';
+  var hint=(cor===null)?'<p class="a note">'+(S.setup?'Setup mode: add pictures and mark the right one.':'Narrator: no right answer is set for this question, so use the buttons.')+'</p>':'';
   return '<section class="tk-stage kids'+(solved?' solved':'')+'"><div class="tk-q"><div class="tk-badge">'+pooIcon()+'Poo-token '+n+' &middot; For the kids</div><p class="q">'+esc(q.q)+'</p><div class="btns">'+act+'</div>'+hint+'</div>'+opts+(solved?'<div class="well">Well done!</div>':'')+'</section>';
 }
 function stageAdults(t){
@@ -1091,10 +1092,9 @@ function closeDrop(){$('#drop').hidden=true;$('#btn-menu').setAttribute('aria-ex
 $('#btn-menu').addEventListener('click',function(e){e.stopPropagation();var d=$('#drop');d.hidden=!d.hidden;this.setAttribute('aria-expanded',String(!d.hidden))});
 document.addEventListener('click',function(e){if(!e.target.closest('#ctl'))closeDrop()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrop()});
-$('#btn-settings').addEventListener('click',function(){closeDrop();$('#menu').hidden=false;$('#opt-setup').checked=S.setup;$('#opt-song').value=S.song;$('#song-out').textContent=S.song+' seconds'});
+$('#btn-settings').addEventListener('click',function(){closeDrop();$('#menu').hidden=false;$('#opt-song').value=S.song;$('#song-out').textContent=S.song+' seconds'});
 $('#m-close').addEventListener('click',function(){$('#menu').hidden=true});
 $('#menu').addEventListener('click',function(e){if(e.target.id==='menu')$('#menu').hidden=true});
-$('#opt-setup').addEventListener('change',function(e){S.setup=e.target.checked;renderTokens()});
 $('#opt-song').addEventListener('input',function(e){S.song=+e.target.value;$('#song-out').textContent=S.song+' seconds';save()});
 $('#m-next').addEventListener('click',function(){if(S.progress<4){S.progress++;save();renderMap();renderTokens()}});
 $('#m-back').addEventListener('click',function(){if(S.progress>0){S.progress--;if(S.token>S.progress)S.token=S.progress||null;save();renderMap();renderTokens()}});
