@@ -12,5 +12,5 @@ How to use
   2. Open the address once in Safari, tap Share, then "Add to Home Screen".
   3. Open it once with internet so the fonts are cached. After that it works offline.
 
-When you change index.html, bump CACHE in sw.js (save-santa-v1 -> v2).
+When you change index.html, bump CACHE in sw.js (save-santa-v2 -> v2).
 Keep the host private if you do not want the Pokemon and dinosaur pictures to be public.

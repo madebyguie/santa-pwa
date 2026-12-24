@@ -443,7 +443,56 @@ button{font:inherit;color:inherit;cursor:pointer}
       #win .big{margin-top:6px}
     </style>
     <div id="win" hidden><div class="card"><h2>Well done, elves!</h2><p id="win-text"></p><button class="big" id="win-go">Back to the house</button></div></div>
+    <style>
+      #decipher{position:absolute;inset:0;z-index:7;background:#0b1530;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,18px);padding:clamp(10px,2.4vh,22px) clamp(10px,3vw,30px);overflow:auto}
+      #decipher[hidden]{display:none}
+      #decipher h2{margin:0;font:400 clamp(26px,7vh,54px)/1 var(--display);color:var(--lamp);text-align:center}
+      #decipher .sub{margin:0;font-weight:800;font-size:clamp(14px,3vh,24px);text-align:center;color:var(--paper);opacity:.92}
+      #dc-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(6px,1.6vh,14px);width:min(100%,calc(6 * (clamp(70px,22vh,150px)) + 5 * 14px))}
+      .dc-btn{appearance:none;border:3px solid #ffffff22;background:var(--night-2);border-radius:clamp(14px,3vh,22px);aspect-ratio:1;padding:clamp(6px,1.6vh,14px);display:grid;place-items:center;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
+      .dc-btn svg{width:100%;height:100%;display:block}
+      .dc-btn:active{transform:scale(.94)}
+      .dc-btn[aria-pressed=true]{border-color:var(--lamp);background:#3a4f7e;box-shadow:0 0 0 3px #ffc85755,0 0 22px #ffc85766}
+      .dc-btn.bad{border-color:var(--berry);background:#5a2630;animation:dcshake .45s}
+      @keyframes dcshake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+      #dc-msg{min-height:1.3em;margin:0;font-weight:800;font-size:clamp(14px,2.8vh,22px);color:#ffb3a8;text-align:center}
+      #dc-go{min-width:min(100%,340px)}
+      #dc-go:disabled{opacity:.45}
+      #letter{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,20px);padding:clamp(10px,3vh,26px);box-sizing:border-box;overflow:auto;background:#050b1cd9;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:lfade .4s both}
+      #letter[hidden]{display:none}
+      @keyframes lfade{from{opacity:0}to{opacity:1}}
+      #pick{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2vh,18px);width:100%}
+      #paper{position:relative;width:min(100%,620px);box-sizing:border-box;background:#f5ecd9;color:#3a2a1c;border-radius:6px 14px 8px 12px;padding:clamp(14px,3.2vh,30px) clamp(16px,3.4vw,34px);transform-origin:50% 0;transform:rotate(-1.2deg);animation:unfold .9s cubic-bezier(.2,.8,.25,1) both;box-shadow:0 14px 40px #0009;font-family:"Bradley Hand","Segoe Print","Comic Sans MS","Marker Felt",cursive;font-size:clamp(14px,3.4vh,25px);line-height:1.32;}
+      @keyframes unfold{0%{transform:perspective(900px) rotateX(-88deg) scaleY(.1);opacity:0}55%{opacity:1}100%{transform:perspective(900px) rotateX(0) rotate(-1.2deg) scaleY(1);opacity:1}}
+      #paper p{margin:0 0 .4em}
+      #paper .from{text-align:right;font-weight:700;margin-top:.3em;color:#2f6b3a}
+      #paper .ps{font-size:.85em;opacity:.9}
+      #paper .stain{position:absolute;right:14px;top:10px;width:clamp(26px,7vh,50px);opacity:.85}
+      @media (orientation:portrait){#dc-grid{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,420px)}}
+    </style>
+    <div id="decipher" hidden>
+      <div id="pick">
+        <h2>Decipher the note</h2>
+        <p class="sub">Tap the drawings that the last elf felt on their back.</p>
+        <div id="dc-grid"></div>
+        <p id="dc-msg" aria-live="polite"></p>
+        <button class="big" id="dc-go" disabled>Decipher the note</button>
+      </div>
+    </div>
   </main>
+<div id="letter" hidden>
+        <div id="paper">
+          <svg class="stain" viewBox="-20 -24 40 44" aria-hidden="true"><use href="#poo" x="-20" y="-24" width="40" height="44"/></svg>
+          <p><b>Dear little elves,</b></p>
+          <p>Ha ha ha! I took ALL of your presents, and I left a lovely mess in your living room.</p>
+          <p>You will never find them... or will you? I dare you to try!</p>
+          <p class="from">&mdash; The Grinch</p>
+          <p class="ps">P.S. Sorry about the smelly surprises I dropped on my way out.</p>
+        </div>
+        <button class="big" id="dc-next">Accept the challenge</button>
+      </div>
+
+
 
   <aside id="spirit" aria-label="Santa's spirit meter">
     <style>
@@ -867,9 +916,56 @@ function renderMap(){
 $('#cap-done').addEventListener('click',function(){
   ctx(); sfx.pop();
   if(S.progress>=4){setTab('finale');return}
+  if(S.progress===1&&window.__openDecipher){window.__openDecipher();return}
   R={}; S.token=S.progress+1; save();
   renderTokens(); setTab('tokens');
 });
+
+/* decipher the note (challenge 2) */
+(function(){
+  var ICONS={
+    present:'<svg viewBox="0 0 64 64"><rect x="10" y="26" width="44" height="30" rx="3" fill="#e0483e"/><rect x="6" y="20" width="52" height="12" rx="3" fill="#c93a31"/><rect x="29" y="20" width="6" height="36" fill="#ffc857"/><path d="M32 20C22 6 12 12 20 18c4 3 12 2 12 2s8 1 12-2c8-6-2-12-12 2z" fill="#ffc857"/></svg>',
+    hat:'<svg viewBox="0 0 64 64"><path d="M12 46C14 26 24 10 44 8c-2 6 2 10 8 12 2 8 2 16 2 26z" fill="#e0483e"/><path d="M26 14c-6 8-10 20-10 32h-4c2-20 10-32 14-32z" fill="#c93a31"/><rect x="8" y="44" width="50" height="12" rx="6" fill="#f5ecd9"/><circle cx="47" cy="10" r="6" fill="#f5ecd9"/></svg>',
+    poo:null,
+    tree:'<svg viewBox="0 0 64 64"><path d="M32 6l16 20H38l14 18H12l14-18H16z" fill="#2f8f5b"/><path d="M32 22l18 22H14z" fill="#38a169"/><rect x="28" y="44" width="8" height="12" fill="#8a5a2b"/><polygon points="32,2 34,8 40,8 35,12 37,18 32,14 27,18 29,12 24,8 30,8" fill="#ffc857"/><circle cx="26" cy="36" r="3" fill="#e0483e"/><circle cx="38" cy="30" r="3" fill="#ffc857"/><circle cx="34" cy="43" r="3" fill="#4aa3df"/></svg>',
+    star:'<svg viewBox="0 0 64 64"><polygon points="32,6 39,24 58,25 43,37 48,56 32,46 16,56 21,37 6,25 25,24" fill="#ffc857"/></svg>',
+    bell:'<svg viewBox="0 0 64 64"><path d="M32 8c-10 0-16 8-16 20 0 10-4 14-8 18h48c-4-4-8-8-8-18 0-12-6-20-16-20z" fill="#ffc857"/><circle cx="32" cy="52" r="6" fill="#d9a21b"/><circle cx="32" cy="8" r="3" fill="#d9a21b"/></svg>',
+    heart:'<svg viewBox="0 0 64 64"><path d="M32 56C10 40 6 28 6 20 6 12 12 8 18 8c6 0 11 3 14 9 3-6 8-9 14-9 6 0 12 4 12 12 0 8-4 20-26 36z" fill="#e0483e"/></svg>',
+    snowman:'<svg viewBox="0 0 64 64"><circle cx="32" cy="44" r="16" fill="#f5ecd9"/><circle cx="32" cy="22" r="11" fill="#f5ecd9"/><rect x="23" y="8" width="18" height="5" fill="#222"/><rect x="26" y="1" width="12" height="9" fill="#222"/><circle cx="28" cy="20" r="1.6" fill="#222"/><circle cx="36" cy="20" r="1.6" fill="#222"/><path d="M32 24l9 3-9 1z" fill="#ff8a3d"/><circle cx="32" cy="40" r="2" fill="#222"/><circle cx="32" cy="48" r="2" fill="#222"/></svg>',
+    candy:'<svg viewBox="0 0 64 64"><path d="M20 58V24C20 6 44 6 44 24" stroke="#f5ecd9" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M20 58V24C20 6 44 6 44 24" stroke="#e0483e" stroke-width="10" fill="none" stroke-dasharray="6 8" stroke-linecap="butt"/></svg>',
+    ginger:'<svg viewBox="0 0 64 64"><circle cx="32" cy="14" r="10" fill="#b9824b"/><path d="M22 26h20l16 4-2 8-14-2-2 8 6 12-8 2-8-10-8 10-8-2 6-12-2-8-14 2-2-8z" fill="#b9824b" transform="translate(0 2) scale(.9) translate(3 2)"/><circle cx="28" cy="13" r="1.6" fill="#3a2a1c"/><circle cx="36" cy="13" r="1.6" fill="#3a2a1c"/><path d="M28 18q4 3 8 0" stroke="#3a2a1c" stroke-width="1.6" fill="none"/></svg>',
+    moon:'<svg viewBox="0 0 64 64"><path d="M42 8A26 26 0 1 0 56 44 22 22 0 0 1 42 8z" fill="#f5ecd9"/></svg>',
+    flake:'<svg viewBox="0 0 64 64" stroke="#bfe3ff" stroke-width="4" stroke-linecap="round" fill="none"><path d="M32 6v52M9.5 19l45 26M9.5 45l45-26"/><path d="M26 10l6 6 6-6M26 54l6-6 6 6"/></svg>'
+  };
+  var ORDER=['star','present','bell','poo','snowman','tree','heart','candy','hat','ginger','moon','flake'];
+  var RIGHT={present:1,tree:1,hat:1,candy:1};
+  var LABEL={present:'Present',poo:'Poo',hat:'Santa hat',tree:'Christmas tree',star:'Star',bell:'Bell',heart:'Heart',snowman:'Snowman',candy:'Candy cane',ginger:'Gingerbread man',moon:'Moon',flake:'Snowflake'};
+  var sel={},grid=$('#dc-grid'),go=$('#dc-go'),msg=$('#dc-msg');
+  function icon(k){return k==='poo'?pooIcon():ICONS[k]}
+  function build(){
+    sel={};msg.textContent='';go.disabled=true;
+    grid.innerHTML=ORDER.map(function(k){return '<button class="dc-btn" data-k="'+k+'" aria-pressed="false" aria-label="'+LABEL[k]+'">'+icon(k)+'</button>'}).join('');
+  }
+  function openDecipher(){build();$('#letter').hidden=true;$('#decipher').hidden=false}
+  grid.addEventListener('click',function(e){
+    var b=e.target.closest('.dc-btn');if(!b)return;ctx();sfx.pop();
+    var k=b.dataset.k;sel[k]=!sel[k];if(!sel[k])delete sel[k];
+    b.setAttribute('aria-pressed',sel[k]?'true':'false');msg.textContent='';
+    go.disabled=!Object.keys(sel).length;
+  });
+  go.addEventListener('click',function(){
+    ctx();var ks=Object.keys(sel),bad=ks.filter(function(k){return !RIGHT[k]});
+    if(ks.length&&!bad.length){sfx.chime();$('#letter').hidden=false;return}
+    sfx.buzz();msg.textContent='Hmm, that does not look right. Try again!';
+    bad.forEach(function(k){var b=grid.querySelector('[data-k="'+k+'"]');b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');b.setAttribute('aria-pressed','false');delete sel[k]});
+    setTimeout(function(){grid.querySelectorAll('.bad').forEach(function(b){b.classList.remove('bad')});go.disabled=!Object.keys(sel).length},650);
+  });
+  $('#dc-next').addEventListener('click',function(){
+    ctx();sfx.pop();$('#decipher').hidden=true;$('#letter').hidden=true;
+    R={};S.token=S.progress+1;save();renderTokens();setTab('tokens');
+  });
+  window.__openDecipher=openDecipher;
+})();
 function goHouse(n){
   $('#win').hidden=true; setTab('house');
   setTimeout(function(){if(n>S.progress){S.progress=n;sfx.chime()}save();renderMap()},250);
@@ -1011,10 +1107,10 @@ function updateEnd(){
   var p=S.spirit,m=$('#end-msg'),t,cls='spirit-msg sing';
   if(res==='elves'){
     if(p>=90){t='Santa\'s spirit is shining bright. Merry Christmas! Time to hand out the presents.';cls='spirit-msg ok'}
-    else t='You won, but Santa\'s spirit is low! Everybody sing a Christmas song and hold the top of the light bar until the spirit is back to 100%.';
+    else t='You won, but Santa\'s spirit is running low! Let\'s all sing a Christmas song together to keep it alive and make Christmas shine!';
   }else{
     if(p>=100){t='Santa\'s spirit is back to 100%! Christmas is saved. Time to hand out the presents.';cls='spirit-msg ok'}
-    else t='You lost this time, but you can still save Christmas! Everybody sing a Christmas song and hold the top of the light bar until the spirit is back to 100%.';
+    else t='You lost this time, but Christmas isn\'t lost! Let\'s all sing a Christmas song together to bring Santa\'s spirit back to life!';
   }
   if(m.textContent!==t){m.textContent=t;m.className=cls}
   e.classList.add('on');

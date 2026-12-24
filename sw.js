@@ -1,6 +1,6 @@
 // Offline cache for Operation Save Santa.
 // Bump CACHE when you change any file so phones pick up the new version.
-var CACHE = 'save-santa-v1';
+var CACHE = 'save-santa-v10';
 var CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 
 self.addEventListener('install', function (e) {
