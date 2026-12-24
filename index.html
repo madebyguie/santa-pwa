@@ -96,6 +96,9 @@ button{font:inherit;color:inherit;cursor:pointer}
           #house .room.lit .rn{opacity:1}
           #house .q{font:400 62px var(--display);fill:#3b5280;text-anchor:middle;transition:opacity .6s}
           #house .room.lit .q{opacity:0}
+          #house{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+          #house .room.lit{cursor:zoom-in}
+          #house.zoomed,#house.zoomed .room{cursor:zoom-out}
           #house .poo{opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.2);transition:opacity .5s,transform .5s cubic-bezier(.3,1.6,.5,1)}
           #house .poo.show{opacity:1;transform:scale(1)}
           #house .toggle{transition:opacity .6s}
@@ -853,7 +856,7 @@ var sfx={
 
 /* tabs */
 function setTab(name){
-  S.tab=name;
+  S.tab=name;if(window.__houseZoomOut)window.__houseZoomOut();
   ['house','tokens','finale'].forEach(function(n){$('#view-'+n).hidden=(n!==name)});
   document.querySelectorAll('#drop [data-tab]').forEach(function(b){b.setAttribute('aria-checked',String(b.dataset.tab===name))});
   $('#app').dataset.tab=name;
@@ -902,9 +905,39 @@ zUp.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.pr
 
 /* house map */
 (function(){var g=document.getElementById('snow');var ns='http://www.w3.org/2000/svg';for(var i=0;i<18;i++){var c=document.createElementNS(ns,'circle');c.setAttribute('class','flake');c.setAttribute('cx',String(Math.round(Math.random()*800)));c.setAttribute('cy','0');c.setAttribute('r',String(1.5+Math.random()*2));c.style.animationDuration=(7+Math.random()*7).toFixed(1)+'s';c.style.animationDelay=(-Math.random()*12).toFixed(1)+'s';g.appendChild(c)}})();
+
+/* tap a lit room to zoom in, tap again to zoom out */
+(function(){
+  var h=document.getElementById('house'),FULL=[0,0,800,560],cur=FULL.slice(),raf=0,zoomed=false;
+  function tween(to){
+    cancelAnimationFrame(raf);var from=cur.slice(),t0=performance.now(),D=650;
+    (function step(now){
+      var t=Math.min(1,(now-t0)/D),e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+      cur=from.map(function(v,i){return v+(to[i]-v)*e});
+      h.setAttribute('viewBox',cur.map(function(v){return v.toFixed(1)}).join(' '));
+      if(t<1)raf=requestAnimationFrame(step);
+    })(t0);
+  }
+  function target(room){
+    var b=room.querySelector('.wall').getBBox(),pad=16,w=b.width+pad*2,hh=b.height+pad*2,r=800/560;
+    if(w/hh<r)w=hh*r;else hh=w/r;
+    var x=Math.max(0,Math.min(800-w,b.x+b.width/2-w/2)),y=Math.max(0,Math.min(560-hh,b.y+b.height/2-hh/2));
+    return [x,y,w,hh];
+  }
+  function out(){if(!zoomed)return;zoomed=false;h.classList.remove('zoomed');tween(FULL)}
+  h.addEventListener('click',function(e){
+    ctx();
+    if(zoomed){sfx.pop();out();return}
+    var room=e.target.closest&&e.target.closest('.room');
+    if(!room||!room.classList.contains('lit'))return;
+    sfx.pop();zoomed=true;h.classList.add('zoomed');tween(target(room));
+  });
+  window.__houseZoomOut=function(){cancelAnimationFrame(raf);zoomed=false;h.classList.remove('zoomed');cur=FULL.slice();h.setAttribute('viewBox','0 0 800 560')};
+  window.__houseZoomed=function(){return zoomed};
+})();
 function setToggle(id,on){var el=document.getElementById(id);if(el)el.setAttribute('data-on',String(!!on))}
 function renderMap(){
-  var p=S.progress;
+  var p=S.progress;if(window.__houseZoomOut)window.__houseZoomOut();
   for(var i=0;i<5;i++){$('#room'+(i+1)).classList.toggle('lit',p>=i)}
   for(var n=1;n<=4;n++){var u=$('#poo'+n);u.classList.toggle('show',p>=n);if(n===2){u.setAttribute('width',p>=2?'38':'0');u.setAttribute('height',p>=2?'42':'0');u.setAttribute('x','596');u.setAttribute('y','448')}}
   setToggle('boots',p<1); setToggle('hat',p>=1); setToggle('note',p>=1); setToggle('prints',p>=2); setToggle('awake',p>=3); setToggle('zzz',p>=4);
